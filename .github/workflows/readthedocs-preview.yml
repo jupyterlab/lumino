@@ -1,0 +1,19 @@
+# Add the Read the Docs preview of a pull request to its description.
+
+name: Read the Docs preview
+
+on:
+  pull_request_target:
+    types:
+      - opened
+
+permissions:
+  pull-requests: write
+
+jobs:
+  documentation-link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: readthedocs/actions/preview@v1
+        with:
+          project-slug: lumino
