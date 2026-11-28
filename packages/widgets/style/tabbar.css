@@ -66,7 +66,7 @@
 }
 
 .lm-TabBar-tabInput {
-  user-select: all;
+  user-select: text;
   width: 100%;
   box-sizing: border-box;
 }
@@ -104,7 +104,7 @@
 }
 
 .lm-TabBar-tabLabel .lm-TabBar-tabInput {
-  user-select: all;
+  user-select: text;
   width: 100%;
   box-sizing: border-box;
   background: inherit;
