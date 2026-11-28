@@ -32,6 +32,16 @@ The `greeter` plugin lists the token in `requires`; the registry passes the reso
 :start-after: Modified BSD License.
 ```
 
+## Things to watch for
+
+### Tokens match by identity
+
+The registry finds a service by its `Token` object, not by the token's name. If the provider and the consumer end up with two copies of the module that defines the token, for example because two versions of the package that exports it are installed, they hold two different tokens. A plugin that lists the token in `requires` then fails to activate with `No provider for: <name>.`, and one that lists it in `optional` receives `null`. Keep a single copy of each package that defines tokens: depend on one version, and check for duplicates with `npm ls <package>` or `yarn why <package>`.
+
+### The order of `activate` arguments
+
+`activate` receives the application first, then one argument per token in `requires`, then one per token in `optional`, in the order of those lists; an optional service with no provider is `null`. The registry passes them by position, so a parameter list in a different order still runs and gets the wrong services. The [`plugin-activation-args`](https://eslint-plugin.readthedocs.io/en/latest/rules/plugin-activation-args/) rule of `@jupyter/eslint-plugin` checks this order, but only for plugins typed as JupyterLab's `JupyterFrontEndPlugin` or `ServiceManagerPlugin`, not for plain `IPlugin` objects like the ones on this page.
+
 ## Running it
 
 Register the plugins and activate them:
