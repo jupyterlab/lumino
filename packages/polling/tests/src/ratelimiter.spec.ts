@@ -156,3 +156,38 @@ describe('Throttler', () => {
     });
   });
 });
+
+for (const Limiter of [Debouncer, Throttler]) {
+  describe(`${Limiter.name} after a rejected invocation`, () => {
+    it('should reject the shared promise and allow a new invocation', async () => {
+      const failure = new Error('invocation failed');
+      let calls = 0;
+      const limiter = new Limiter(async () => {
+        calls++;
+        if (calls === 1) {
+          throw failure;
+        }
+        return 'recovered';
+      }, Poll.IMMEDIATE);
+
+      try {
+        const first = limiter.invoke();
+        const second = limiter.invoke();
+        expect(second).to.equal(first);
+
+        await first.then(
+          () => expect.fail('Expected the invocation to reject'),
+          error => expect(error).to.equal(failure)
+        );
+        expect(calls).to.equal(1);
+
+        const next = limiter.invoke();
+        expect(next).not.to.equal(first);
+        expect(await next).to.equal('recovered');
+        expect(calls).to.equal(2);
+      } finally {
+        limiter.dispose();
+      }
+    });
+  });
+}
