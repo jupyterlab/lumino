@@ -71,9 +71,14 @@ export abstract class RateLimiter<T, U, V extends any[]>
     if (this.isDisposed) {
       return;
     }
+    const { payload } = this;
     this.args = undefined;
     this.payload = null;
     this.poll.dispose();
+    if (payload) {
+      payload.promise.catch(_ => undefined);
+      payload.reject(new Error('RateLimiter is disposed.'));
+    }
   }
 
   /**
@@ -129,6 +134,9 @@ export class Debouncer<
    * Each invocation resets the timer.
    */
   invoke(...args: V): Promise<T> {
+    if (this.isDisposed) {
+      return Promise.reject(new Error('RateLimiter is disposed.'));
+    }
     this.args = args;
     void this.poll.schedule({ interval: this.limit, phase: 'invoked' });
     return this.payload!.promise;
@@ -175,6 +183,9 @@ export class Throttler<
    * Throttles function invocations if one is currently in flight.
    */
   invoke(...args: V): Promise<T> {
+    if (this.isDisposed) {
+      return Promise.reject(new Error('RateLimiter is disposed.'));
+    }
     const idle = this.poll.state.phase !== 'invoked';
     if (idle || this._trailing) {
       this.args = args;
