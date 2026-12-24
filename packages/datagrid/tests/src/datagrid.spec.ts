@@ -2,7 +2,7 @@
 // Distributed under the terms of the Modified BSD License.
 import { expect } from 'chai';
 
-import { DataGrid, DataModel } from '@lumino/datagrid';
+import { BasicSelectionModel, DataGrid, DataModel } from '@lumino/datagrid';
 
 import { MessageLoop } from '@lumino/messaging';
 
@@ -99,6 +99,42 @@ function cellRect(
 }
 
 describe('@lumino/datagrid', () => {
+  describe('BasicSelectionModel', () => {
+    for (const selectionMode of ['row', 'column'] as const) {
+      it(`should keep a valid cursor when toggling a ${selectionMode} off`, () => {
+        const model = new BasicSelectionModel({
+          dataModel: new LargeDataModel(),
+          selectionMode
+        });
+        const toggle = (index: number) => {
+          model.select({
+            r1: index,
+            r2: index,
+            c1: index,
+            c2: index,
+            cursorRow: index,
+            cursorColumn: index,
+            clear: 'none'
+          });
+        };
+
+        toggle(0);
+        toggle(2);
+        toggle(2);
+        model.moveCursorWithinSelections(
+          selectionMode === 'row' ? 'right' : 'down'
+        );
+        expect(model.cursorRow).to.equal(selectionMode === 'row' ? 0 : 1);
+        expect(model.cursorColumn).to.equal(selectionMode === 'row' ? 1 : 0);
+
+        toggle(0);
+        expect(model.isEmpty).to.equal(true);
+        expect(model.cursorRow).to.equal(-1);
+        expect(model.cursorColumn).to.equal(-1);
+      });
+    }
+  });
+
   let datagrid: DataGrid;
   let model: LargeDataModel;
 
