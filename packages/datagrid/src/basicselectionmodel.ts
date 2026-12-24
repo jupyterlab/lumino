@@ -209,6 +209,16 @@ export class BasicSelectionModel extends SelectionModel {
         : this._selections;
     }
 
+    // Toggling a selection off leaves the last remaining rectangle current.
+    if (alreadySelected) {
+      const current = this.currentSelection();
+      this._cursorRectIndex = this._selections.length - 1;
+      this._cursorRow = current?.r1 ?? -1;
+      this._cursorColumn = current?.c1 ?? -1;
+      this.emitChanged();
+      return;
+    }
+
     // Alias the cursor row and column.
     let cr = cursorRow;
     let cc = cursorColumn;
@@ -226,10 +236,8 @@ export class BasicSelectionModel extends SelectionModel {
     this._cursorColumn = cc;
     this._cursorRectIndex = this._selections.length;
 
-    // Add the new selection if it wasn't already selected.
-    if (!alreadySelected) {
-      this._selections.push({ r1, c1, r2, c2 });
-    }
+    // Add the new selection.
+    this._selections.push({ r1, c1, r2, c2 });
 
     // Emit the changed signal.
     this.emitChanged();
