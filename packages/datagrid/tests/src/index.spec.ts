@@ -7,3 +7,4 @@ import './datagrid.spec';
 import './basicmousehandler.spec';
 import './basickeyhandler.spec';
 import './cellgroup.spec';
+import './sectionlist.spec';
