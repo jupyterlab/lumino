@@ -2,7 +2,7 @@
 // Distributed under the terms of the Modified BSD License.
 import { expect } from 'chai';
 
-import { DataGrid, DataModel } from '@lumino/datagrid';
+import { BasicSelectionModel, DataGrid, DataModel } from '@lumino/datagrid';
 
 import { MessageLoop } from '@lumino/messaging';
 
@@ -125,6 +125,78 @@ describe('@lumino/datagrid', () => {
         expect(viewport.lastRow).to.be.eq(22);
         expect(viewport.lastColumn).to.be.eq(4);
       });
+    });
+  });
+
+  describe('BasicSelectionModel after a model reset', () => {
+    class ResizableModel extends LargeDataModel {
+      size = 10;
+      rowCount(): number {
+        return this.size;
+      }
+      columnCount(): number {
+        return this.size;
+      }
+      resize(size: number): void {
+        this.size = size;
+        this.emitChanged({ type: 'model-reset' });
+      }
+    }
+
+    function setup() {
+      const dataModel = new ResizableModel();
+      const model = new BasicSelectionModel({ dataModel });
+      const select = (start: number, end: number) => {
+        model.select({
+          r1: start,
+          c1: start,
+          r2: end,
+          c2: end,
+          cursorRow: start,
+          cursorColumn: start,
+          clear: 'none'
+        });
+      };
+      return { dataModel, model, select };
+    }
+
+    it('should reset the cursor when the last selection disappears', () => {
+      for (const size of [0, 3]) {
+        const { dataModel, model, select } = setup();
+        select(5, 6);
+        dataModel.resize(size);
+        expect(model.isEmpty).to.equal(true);
+        expect(model.cursorRow).to.equal(-1);
+        expect(model.cursorColumn).to.equal(-1);
+      }
+    });
+
+    it('should track a selection when an earlier one disappears', () => {
+      const { dataModel, model, select } = setup();
+      select(8, 9);
+      select(1, 3);
+      dataModel.resize(5);
+      model.moveCursorWithinSelections('right');
+      expect(model.cursorRow).to.equal(1);
+      expect(model.cursorColumn).to.equal(2);
+    });
+
+    it('should clamp the cursor in a reversed selection', () => {
+      const { dataModel, model, select } = setup();
+      select(7, 2);
+      dataModel.resize(5);
+      expect(model.cursorRow).to.equal(4);
+      expect(model.cursorColumn).to.equal(4);
+    });
+
+    it('should move to a remaining selection if the active one disappears', () => {
+      const { dataModel, model, select } = setup();
+      select(1, 3);
+      select(8, 9);
+      dataModel.resize(5);
+      model.moveCursorWithinSelections('down');
+      expect(model.cursorRow).to.equal(2);
+      expect(model.cursorColumn).to.equal(1);
     });
   });
 

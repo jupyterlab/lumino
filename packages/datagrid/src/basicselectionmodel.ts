@@ -284,15 +284,15 @@ export class BasicSelectionModel extends SelectionModel {
 
     // Bail early if the data model is empty.
     if (lr < 0 || lc < 0) {
-      this._selections.length = 0;
-      this.emitChanged();
+      this.clear();
       return;
     }
 
     // Fetch the selection mode.
     let mode = this.selectionMode;
 
-    // Set up the assignment index variable.
+    // Track where the cursor rectangle moves as selections are compacted.
+    let cursorIndex = -1;
     let j = 0;
 
     // Iterate over the current selections.
@@ -324,11 +324,29 @@ export class BasicSelectionModel extends SelectionModel {
       }
 
       // Assign the modified selection to the array.
+      if (i === this._cursorRectIndex) {
+        cursorIndex = j;
+      }
       this._selections[j++] = { r1, c1, r2, c2 };
     }
 
     // Remove the stale selections.
+    if (j === 0) {
+      this.clear();
+      return;
+    }
     this._selections.length = j;
+
+    if (cursorIndex === -1) {
+      // The active rectangle disappeared. Anchor at the last remaining one.
+      this._cursorRectIndex = j - 1;
+      this._cursorRow = this._selections[j - 1].r1;
+      this._cursorColumn = this._selections[j - 1].c1;
+    } else {
+      this._cursorRectIndex = cursorIndex;
+      this._cursorRow = Math.min(this._cursorRow, lr);
+      this._cursorColumn = Math.min(this._cursorColumn, lc);
+    }
 
     // Emit the changed signal.
     this.emitChanged();
