@@ -1464,6 +1464,41 @@ describe('@lumino/widgets', () => {
         ]);
       });
 
+      it('should match labels and categories in any script', () => {
+        let add = (label: string, category: string) => {
+          commands.addCommand(label, { label, execute: () => {} });
+          return palette.addItem({ command: label, category });
+        };
+        let save = add('保存笔记本', '文件操作');
+        let close = add('ノートブックを閉じる', 'ファイル');
+        let run = add('Выполнить ячейку', 'Ядро');
+        let edit = add('Édition rapide', 'Über');
+
+        let find = (query: string) =>
+          CommandPalette.search(palette.items, query).filter(
+            result => result.type === 'item'
+          );
+        expect(find('保存')).to.deep.equal([
+          { type: 'item', item: save, indices: [0, 1] }
+        ]);
+        // Words inside a label without spaces
+        expect(find('笔记本')).to.deep.equal([
+          { type: 'item', item: save, indices: [2, 3, 4] }
+        ]);
+        expect(find('閉じる')).to.deep.equal([
+          { type: 'item', item: close, indices: [7, 8, 9] }
+        ]);
+        expect(find('ячейку')).to.deep.equal([
+          { type: 'item', item: run, indices: [10, 11, 12, 13, 14, 15] }
+        ]);
+        expect(find('édi')).to.deep.equal([
+          { type: 'item', item: edit, indices: [0, 1, 2] }
+        ]);
+        expect(find('ядро')).to.deep.equal([
+          { type: 'item', item: run, indices: null }
+        ]);
+      });
+
       it('should ignore whitespace in the query', () => {
         expect(CommandPalette.search(palette.items, '  ')).to.deep.equal(
           CommandPalette.search(palette.items, '')
