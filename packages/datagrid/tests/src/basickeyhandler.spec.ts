@@ -79,6 +79,8 @@ class OneRowModel extends DataModel {
 }
 
 const keyCodes = {
+  Tab: 9,
+  Enter: 13,
   PageDown: 34,
   ArrowLeft: 37,
   ArrowUp: 38,
@@ -176,6 +178,80 @@ describe('@lumino/datagrid', () => {
     });
 
     describe('#onKeyDown()', () => {
+      it('should move a single selected cell with Enter and Tab', () => {
+        const cursor = () => {
+          const { cursorRow, cursorColumn } = grid.selectionModel!;
+          expect(grid.selectionModel!.currentSelection()).to.deep.equal({
+            r1: cursorRow,
+            c1: cursorColumn,
+            r2: cursorRow,
+            c2: cursorColumn
+          });
+          return [cursorRow, cursorColumn];
+        };
+        selectCell(0, 0);
+        press('Enter', false);
+        expect(cursor()).to.deep.equal([1, 0]);
+        press('Tab', false);
+        expect(cursor()).to.deep.equal([1, 1]);
+        press('Enter');
+        expect(cursor()).to.deep.equal([0, 1]);
+        press('Tab');
+        expect(cursor()).to.deep.equal([0, 0]);
+
+        // Past the last column, the cursor goes on in the next row.
+        selectCell(0, 3);
+        press('Tab', false);
+        expect(cursor()).to.deep.equal([1, 0]);
+
+        // At the corners, it goes on at the opposite corner.
+        for (const key of ['Enter', 'Tab'] as const) {
+          selectCell(5, 3);
+          press(key, false);
+          expect(cursor(), key).to.deep.equal([0, 0]);
+          press(key);
+          expect(cursor(), `Shift+${key}`).to.deep.equal([5, 3]);
+        }
+      });
+
+      it('should move through a merged cell with Enter', () => {
+        selectCell(2, 1);
+        press('Enter', false);
+        expect(grid.selectionModel!.currentSelection()).to.deep.equal({
+          r1: 3,
+          c1: 0,
+          r2: 3,
+          c2: 3
+        });
+        press('Enter', false);
+        expect(grid.selectionModel!.currentSelection()).to.deep.equal({
+          r1: 4,
+          c1: 1,
+          r2: 4,
+          c2: 1
+        });
+      });
+
+      it('should move within a selected range with Enter', () => {
+        grid.selectionModel!.select({
+          r1: 0,
+          c1: 0,
+          r2: 1,
+          c2: 1,
+          cursorRow: 0,
+          cursorColumn: 0,
+          clear: 'all'
+        });
+        press('Enter', false);
+        expect(grid.selectionModel!.cursorRow).to.equal(1);
+        expect(grid.selectionModel!.currentSelection()).to.deep.equal({
+          r1: 0,
+          c1: 0,
+          r2: 1,
+          c2: 1
+        });
+      });
+
       it('should join a range extended into a merged cell', () => {
         selectCell(2, 3);
         press('ArrowDown');

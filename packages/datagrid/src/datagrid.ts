@@ -30,6 +30,8 @@ import { CellGroup } from './cellgroup';
 
 import { GraphicsContext } from './graphicscontext';
 
+import { HandlerSelection } from './handlerselection';
+
 import { RendererMap } from './renderermap';
 
 import { SectionList } from './sectionlist';
@@ -936,12 +938,16 @@ export class DataGrid extends Widget {
     }
 
     const iter = this._selectionModel.selections();
-    const onlyOne = iter.next() && !iter.next();
+    const onlyOne = !iter.next().done && iter.next().done;
 
     // if there is a single selection that is a single cell selection
     // then move the selection and cursor within grid bounds
     if (onlyOne) {
-      const currentSel = this._selectionModel.currentSelection()!;
+      let currentSel = this._selectionModel.currentSelection()!;
+      if (this._selectionModel.selectionMode === 'cell') {
+        // A selected merged cell counts as the single cell it was made from.
+        currentSel = HandlerSelection.asMade(this._selectionModel, currentSel);
+      }
       if (currentSel.r1 === currentSel.r2 && currentSel.c1 === currentSel.c2) {
         const dr = direction === 'down' ? 1 : direction === 'up' ? -1 : 0;
         const dc = direction === 'right' ? 1 : direction === 'left' ? -1 : 0;
@@ -958,19 +964,19 @@ export class DataGrid extends Widget {
         }
         if (newColumn >= columnCount) {
           newColumn = 0;
-          newRow += 1;
+          newRow += dc;
           if (newRow >= rowCount) {
             newRow = 0;
           }
         } else if (newColumn === -1) {
           newColumn = columnCount - 1;
-          newRow -= 1;
+          newRow += dc;
           if (newRow === -1) {
             newRow = rowCount - 1;
           }
         }
 
-        this._selectionModel.select({
+        HandlerSelection.selectRange(this, {
           r1: newRow,
           c1: newColumn,
           r2: newRow,
