@@ -1344,8 +1344,8 @@ namespace Private {
     let score = Infinity;
     let indices: number[] | null = null;
 
-    // The regex for search word boundaries
-    let rgx = /\b\w/g;
+    // The regex for words in any script
+    let rgx = /[\p{L}\p{M}\p{N}_]+/gu;
 
     // Search the source by word boundary.
     // eslint-disable-next-line no-constant-condition
